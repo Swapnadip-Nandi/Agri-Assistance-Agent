@@ -1,0 +1,110 @@
+# AgriAssist Multi-Agent System - Dependencies
+# Python 3.13.5 compatible
+
+# ============================================
+# Core Agentic Frameworks
+# ============================================
+google-adk>=0.1.0                    # Google Agent Development Kit
+langchain>=0.3.0                     # LangChain framework
+langchain-google-genai>=2.0.0        # Gemini integration for LangChain
+langchain-community>=0.3.0           # Community integrations
+langgraph>=0.2.0                     # Graph-based workflows (optional)
+
+# ============================================
+# LLM & AI Models
+# ============================================
+google-generativeai>=0.8.0           # Google Gemini API
+transformers>=4.40.0                 # HuggingFace transformers
+torch>=2.3.0                         # PyTorch for models
+sentence-transformers>=3.0.0         # Embeddings
+
+# ============================================
+# Vector Store & RAG
+# ============================================
+chromadb>=0.5.0                      # ChromaDB vector database
+faiss-cpu>=1.8.0                     # Alternative vector store
+pypdf>=4.0.0                         # PDF processing
+pdfplumber>=0.11.0                   # Advanced PDF parsing
+python-docx>=1.1.0                   # DOCX processing
+beautifulsoup4>=4.12.0               # HTML/XML parsing
+lxml>=5.0.0                          # XML processing
+
+# ============================================
+# A2A Protocol & Communication
+# ============================================
+fastapi>=0.115.0                     # FastAPI for A2A servers
+uvicorn>=0.30.0                      # ASGI server
+httpx>=0.27.0                        # Async HTTP client
+pydantic>=2.9.0                      # Data validation
+pydantic-settings>=2.5.0             # Settings management
+
+# ============================================
+# MCP (Model Context Protocol)
+# ============================================
+fastmcp>=0.2.0                       # FastMCP for MCP servers
+mcp>=1.0.0                           # MCP client library
+
+# ============================================
+# External APIs & Tools
+# ============================================
+requests>=2.32.0                     # HTTP requests
+aiohttp>=3.10.0                      # Async HTTP
+python-dotenv>=1.0.0                 # Environment variables
+tavily-python>=0.5.0                 # Tavily search API
+googlesearch-python>=1.2.0           # Google search
+wikipedia>=1.4.0                     # Wikipedia API
+
+# ============================================
+# Web Scraping
+# ============================================
+selenium>=4.25.0                     # Browser automation
+playwright>=1.47.0                   # Modern web scraping
+scrapy>=2.11.0                       # Scraping framework
+requests-html>=0.10.0                # Simple HTML parsing
+
+# ============================================
+# Data Processing
+# ============================================
+pandas>=2.2.0                        # Data manipulation
+numpy>=1.26.0                        # Numerical computing
+openpyxl>=3.1.0                      # Excel support
+pyarrow>=17.0.0                      # Parquet support
+
+# ============================================
+# Translation
+# ============================================
+# Helsinki-NLP models loaded via transformers library
+
+# ============================================
+# Logging & Monitoring
+# ============================================
+langsmith>=0.1.0                     # LangSmith tracing
+tenacity>=9.0.0                      # Retry logic
+python-json-logger>=2.0.0            # JSON logging utilities
+
+# ============================================
+# Utilities
+# ============================================
+python-dateutil>=2.9.0               # Date utilities
+pytz>=2024.1                         # Timezone support
+pyyaml>=6.0.0                        # YAML processing
+colorama>=0.4.6                      # Colored terminal output
+tqdm>=4.66.0                         # Progress bars
+rich>=13.7.0                         # Beautiful terminal formatting
+
+# ============================================
+# Testing & Development
+# ============================================
+pytest>=8.3.0                        # Testing framework
+pytest-asyncio>=0.24.0               # Async testing
+black>=24.8.0                        # Code formatting
+flake8>=7.1.0                        # Linting
+mypy>=1.11.0                         # Type checking
+
+# ============================================
+# Optional Dependencies
+# ============================================
+# Uncomment if needed:
+# openai>=1.40.0                     # OpenAI API (if using GPT models)
+# anthropic>=0.34.0                  # Anthropic Claude API
+# cohere>=5.9.0                      # Cohere API
