@@ -1,0 +1,17 @@
+{
+  "session_id": "946627dc-1cbb-4581-830f-36dd821ae625",
+  "timestamp": "2025-11-18T15:40:56.933558",
+  "farmer_query": {},
+  "weather_data": {},
+  "rag_context": {},
+  "pest_disease_info": {},
+  "fertilizer_recommendation": {},
+  "market_price": {},
+  "validation_result": {},
+  "translation": {},
+  "execution_summary": {
+    "agents_invoked": [],
+    "overall_confidence": 0.0,
+    "validation_status": "UNKNOWN"
+  }
+}

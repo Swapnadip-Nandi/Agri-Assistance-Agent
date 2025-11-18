@@ -14,6 +14,7 @@ sys.path.insert(0, str(project_root))
 
 from config.settings import settings, AGENT_CONFIGS
 from tools.callbacks.json_logger import JSONTimeSeriesLogger, AgriAssistCallback
+from tools.models.agent_outputs import OrchestratorOutput
 
 
 # Initialize JSON logger
@@ -123,15 +124,14 @@ def call_market_price_agent_a2a(crop: str, location: str) -> Dict[str, Any]:
 
 def format_final_output(state: Dict[str, Any]) -> str:
     """
-    Format final output in structured form
+    Format final output in structured form using Pydantic
     
     Args:
         state: Complete state with all agent outputs
     
     Returns:
-        Formatted JSON/Markdown output
+        Formatted JSON output
     """
-    import json
     from datetime import datetime
     
     # Extract data from state
@@ -142,28 +142,32 @@ def format_final_output(state: Dict[str, Any]) -> str:
     fertilizer_rec = state.get("fertilizer_recommendation", {})
     market_price = state.get("market_price", {})
     validation_result = state.get("validation_result", {})
+    translation = state.get("translation", {})
     
-    # Structured output
-    output = {
-        "session_id": logger.session_id,
-        "timestamp": datetime.now().isoformat(),
-        "farmer_query": farmer_query,
-        "recommendations": {
-            "weather": weather_data,
-            "pest_disease": pest_disease_info,
-            "fertilizer": fertilizer_rec,
-            "market_price": market_price,
-        },
-        "validation_status": validation_result.get("status", "UNKNOWN"),
-        "overall_confidence": validation_result.get("confidence", 0.0),
-        "sources": rag_context.get("sources", []),
-        "metadata": {
-            "session_id": logger.session_id,
+    # Create Pydantic structured output
+    output = OrchestratorOutput(
+        session_id=logger.session_id,
+        timestamp=datetime.now().isoformat(),
+        farmer_query=farmer_query,
+        weather_data=weather_data,
+        rag_context=rag_context,
+        pest_disease_info=pest_disease_info,
+        fertilizer_recommendation=fertilizer_rec,
+        market_price=market_price,
+        validation_result=validation_result,
+        translation=translation,
+        execution_summary={
             "agents_invoked": state.get("agents_invoked", []),
+            "overall_confidence": validation_result.get("confidence", 0.0),
+            "validation_status": validation_result.get("status", "UNKNOWN")
         }
-    }
+    )
     
-    return json.dumps(output, indent=2, ensure_ascii=False)
+    # Save structured output to file
+    output.save_to_file(settings.outputs_dir, logger.session_id)
+    
+    # Return JSON string
+    return output.model_dump_json(indent=2)
 
 
 # Root Orchestrator Agent

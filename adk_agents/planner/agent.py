@@ -12,6 +12,7 @@ sys.path.insert(0, str(project_root))
 from google.adk.agents import Agent
 from config.settings import settings, AGENT_CONFIGS
 from tools.callbacks.json_logger import JSONTimeSeriesLogger, AgriAssistCallback
+from tools.models.agent_outputs import PlannerOutput, TaskInfo
 
 
 # Initialize logger
@@ -38,23 +39,26 @@ def create_execution_plan(query: str, context: Dict[str, Any]) -> Dict[str, Any]
     )
     
     # Determine required agents based on query analysis
-    plan = {
-        "parallel_tasks": [
-            {"agent": "weather", "priority": 1, "required": True},
-            {"agent": "rag_researcher", "priority": 1, "required": True}
+    output = PlannerOutput(
+        parallel_tasks=[
+            TaskInfo(agent="weather", priority=1, required=True),
+            TaskInfo(agent="rag_researcher", priority=1, required=True)
         ],
-        "sequential_tasks": [
-            {"agent": "pest_disease", "priority": 2, "required": False},
-            {"agent": "fertilizer", "priority": 3, "required": False},
-            {"agent": "market_price", "priority": 4, "required": False},
-            {"agent": "validator", "priority": 5, "required": True},
-            {"agent": "translation", "priority": 6, "required": True}
+        sequential_tasks=[
+            TaskInfo(agent="pest_disease", priority=2, required=False),
+            TaskInfo(agent="fertilizer", priority=3, required=False),
+            TaskInfo(agent="market_price", priority=4, required=False),
+            TaskInfo(agent="validator", priority=5, required=True),
+            TaskInfo(agent="translation", priority=6, required=True)
         ],
-        "execution_strategy": "parallel_first_then_sequential",
-        "confidence_threshold": settings.confidence_threshold
-    }
+        execution_strategy="parallel_first_then_sequential",
+        confidence_threshold=settings.confidence_threshold
+    )
     
-    return plan
+    # Save structured output to file
+    output.save_to_file(settings.outputs_dir, logger.session_id)
+    
+    return output.model_dump()
 
 
 # Planner Agent

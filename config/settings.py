@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     chroma_persist_dir: Path = PROJECT_ROOT / os.getenv("CHROMA_PERSIST_DIR", "data/chroma_db")
     embedding_model: str = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
     
+    # Output Storage Configuration
+    outputs_dir: Path = PROJECT_ROOT / os.getenv("OUTPUTS_DIR", "data/outputs")
+    
     # Translation Models
     translation_model_en_hi: str = os.getenv("TRANSLATION_MODEL_EN_HI", "Helsinki-NLP/opus-mt-en-hi")
     translation_model_hi_en: str = os.getenv("TRANSLATION_MODEL_HI_EN", "Helsinki-NLP/opus-mt-hi-en")
@@ -146,6 +149,7 @@ AGENT_CONFIGS: Dict[str, Dict[str, Any]] = {
 
 # Ensure required directories exist
 settings.chroma_persist_dir.mkdir(parents=True, exist_ok=True)
+settings.outputs_dir.mkdir(parents=True, exist_ok=True)
 settings.log_dir.mkdir(parents=True, exist_ok=True)
 (settings.log_dir / "agents").mkdir(exist_ok=True)
 (settings.log_dir / "errors").mkdir(exist_ok=True)

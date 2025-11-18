@@ -14,6 +14,7 @@ sys.path.insert(0, str(project_root))
 from google.adk.agents import Agent
 from config.settings import settings, AGENT_CONFIGS
 from tools.callbacks.json_logger import JSONTimeSeriesLogger, AgriAssistCallback
+from tools.models.agent_outputs import FertilizerOutput, BasalApplication, TopDressing
 
 
 # Initialize logger
@@ -75,13 +76,12 @@ CROP_FERTILIZER_DB = {
 }
 
 
-def get_soil_data(location: str, coordinates: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
+def get_soil_data(location: str) -> Dict[str, Any]:
     """
     Fetch soil data via MCP Soil Server or ISRIC SoilGrids API
     
     Args:
         location: Location name
-        coordinates: lat/lon coordinates (optional)
     
     Returns:
         Soil properties (pH, organic carbon, texture, etc.)
@@ -146,12 +146,14 @@ def recommend_fertilizer(
             break
     
     if not fertilizer_rec:
-        return {
-            "status": "crop_not_found",
-            "crop": crop,
-            "recommendation": "Please consult RAG agent for fertilizer information",
-            "confidence": 0.0
-        }
+        output = FertilizerOutput(
+            status="crop_not_found",
+            crop=crop,
+            confidence=0.0,
+            error="Please consult RAG agent for fertilizer information"
+        )
+        output.save_to_file(settings.outputs_dir, logger.session_id)
+        return output.model_dump()
     
     # Adjust recommendations based on soil data
     adjustments = []
@@ -165,30 +167,32 @@ def recommend_fertilizer(
         adjustments.append("Apply gypsum to decrease soil pH")
     
     # Scale by area
-    basal = {k: round(v * area_hectares, 2) for k, v in fertilizer_rec["basal_application"].items()}
-    top_dressing = [
-        {**stage, "urea_kg_per_hectare": round(stage["urea_kg_per_hectare"] * area_hectares, 2)}
+    basal_dict = {k: round(v * area_hectares, 2) for k, v in fertilizer_rec["basal_application"].items()}
+    top_dressing_list = [
+        TopDressing(
+            stage=stage["stage"],
+            urea_kg_per_hectare=round(stage["urea_kg_per_hectare"] * area_hectares, 2)
+        )
         for stage in fertilizer_rec["top_dressing"]
     ]
     
-    result = {
-        "status": "success",
-        "crop": crop,
-        "area_hectares": area_hectares,
-        "npk_ratio": fertilizer_rec["npk_ratio"],
-        "basal_application": basal,
-        "top_dressing": top_dressing,
-        "micronutrients": fertilizer_rec["micronutrients"],
-        "organic_alternatives": fertilizer_rec["organic"],
-        "soil_based_adjustments": adjustments if adjustments else ["No adjustments needed"],
-        "confidence": 0.88,
-        "notes": [
-            "Split nitrogen application for better efficiency",
-            "Apply fertilizers based on soil test results",
-            "Prefer organic fertilizers when possible",
-            "Ensure proper irrigation after application"
-        ]
-    }
+    output = FertilizerOutput(
+        status="success",
+        crop=crop,
+        area_hectares=area_hectares,
+        npk_ratio=fertilizer_rec["npk_ratio"],
+        basal_application=BasalApplication(**basal_dict),
+        top_dressing=top_dressing_list,
+        micronutrients=fertilizer_rec["micronutrients"],
+        organic=fertilizer_rec["organic"],
+        soil_data=soil_data,
+        confidence=0.88
+    )
+    
+    # Save structured output to file
+    output.save_to_file(settings.outputs_dir, logger.session_id)
+    
+    result = output.model_dump()
     
     callback.on_tool_call(
         tool_name="recommend_fertilizer",

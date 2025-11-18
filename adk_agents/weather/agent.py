@@ -3,7 +3,7 @@ Weather Agent - Provides weather information via MCP
 """
 import sys
 from pathlib import Path
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 import httpx
 
 # Add project root to path
@@ -13,6 +13,7 @@ sys.path.insert(0, str(project_root))
 from google.adk.agents import Agent
 from config.settings import settings, AGENT_CONFIGS
 from tools.callbacks.json_logger import JSONTimeSeriesLogger, AgriAssistCallback
+from tools.models.agent_outputs import WeatherOutput
 
 
 # Initialize logger
@@ -20,7 +21,7 @@ logger = JSONTimeSeriesLogger(settings.log_dir)
 callback = AgriAssistCallback(logger, "weather", "adk")
 
 
-def get_weather_data(location: str, coordinates: Dict[str, float] = None) -> Dict[str, Any]:
+def get_weather_data(location: str) -> Dict[str, Any]:
     """
     Fetch weather data via MCP Weather Server or direct API
     
@@ -36,11 +37,14 @@ def get_weather_data(location: str, coordinates: Dict[str, float] = None) -> Dic
     
     if not settings.openweather_api_key:
         callback.on_error("OpenWeatherMap API key not configured")
-        return {
-            "status": "error",
-            "error": "API key not configured",
-            "weather": "Unable to fetch weather data"
-        }
+        output = WeatherOutput(
+            status="error",
+            location=location,
+            error="API key not configured",
+            confidence=0.0
+        )
+        output.save_to_file(settings.outputs_dir, logger.session_id)
+        return output.model_dump()
     
     try:
         # Use OpenWeatherMap API
@@ -58,19 +62,24 @@ def get_weather_data(location: str, coordinates: Dict[str, float] = None) -> Dic
             response.raise_for_status()
             data = response.json()
             
-            weather_info = {
-                "status": "success",
-                "location": location,
-                "temperature": data["main"]["temp"],
-                "feels_like": data["main"]["feels_like"],
-                "humidity": data["main"]["humidity"],
-                "pressure": data["main"]["pressure"],
-                "weather": data["weather"][0]["description"],
-                "wind_speed": data["wind"]["speed"],
-                "clouds": data["clouds"]["all"],
-                "source": "OpenWeatherMap",
-                "confidence": 0.95
-            }
+            output = WeatherOutput(
+                status="success",
+                location=location,
+                temperature=data["main"]["temp"],
+                feels_like=data["main"]["feels_like"],
+                humidity=data["main"]["humidity"],
+                pressure=data["main"]["pressure"],
+                weather=data["weather"][0]["description"],
+                wind_speed=data["wind"]["speed"],
+                clouds=data["clouds"]["all"],
+                source="OpenWeatherMap",
+                confidence=0.95
+            )
+            
+            # Save structured output to file
+            output.save_to_file(settings.outputs_dir, logger.session_id)
+            
+            weather_info = output.model_dump()
             
             callback.on_tool_call(
                 tool_name="get_weather_data",
@@ -83,12 +92,14 @@ def get_weather_data(location: str, coordinates: Dict[str, float] = None) -> Dic
             
     except Exception as e:
         callback.on_error(f"Weather API call failed: {str(e)}")
-        return {
-            "status": "error",
-            "error": str(e),
-            "location": location,
-            "confidence": 0.0
-        }
+        output = WeatherOutput(
+            status="error",
+            location=location,
+            error=str(e),
+            confidence=0.0
+        )
+        output.save_to_file(settings.outputs_dir, logger.session_id)
+        return output.model_dump()
 
 
 def get_weather_forecast(location: str, days: int = 5) -> Dict[str, Any]:

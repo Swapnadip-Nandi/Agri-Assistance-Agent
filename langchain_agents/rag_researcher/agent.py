@@ -115,9 +115,11 @@ Provide a detailed, accurate answer:"""
         callback.on_error(f"RAG retrieval failed: {str(e)}")
         return {
             "status": "error",
+            "query": query,  # Add missing field
             "error": str(e),
             "answer": "Unable to retrieve information",
             "sources": [],
+            "num_sources": 0,  # Add missing field
             "confidence": 0.0
         }
 

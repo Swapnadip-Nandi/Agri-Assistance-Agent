@@ -13,6 +13,7 @@ sys.path.insert(0, str(project_root))
 from google.adk.agents import Agent
 from config.settings import settings, AGENT_CONFIGS
 from tools.callbacks.json_logger import JSONTimeSeriesLogger, AgriAssistCallback
+from tools.models.agent_outputs import PestDiseaseOutput, PestDiseaseIdentification
 
 
 # Initialize logger
@@ -107,13 +108,23 @@ def identify_pest_disease(
     # Sort by confidence
     identified.sort(key=lambda x: x["confidence"], reverse=True)
     
-    result = {
-        "status": "success" if identified else "no_match",
-        "identified_issues": identified[:3],  # Top 3 matches
-        "crop": crop,
-        "recommendation": "Consult local agricultural officer for accurate diagnosis" if not identified else None,
-        "confidence": identified[0]["confidence"] if identified else 0.3
-    }
+    # Convert to Pydantic models
+    pest_disease_list = [
+        PestDiseaseIdentification(**issue) for issue in identified[:3]
+    ]
+    
+    output = PestDiseaseOutput(
+        status="success" if identified else "no_match",
+        identified_issues=pest_disease_list,
+        crop=crop,
+        recommendation="Consult local agricultural officer for accurate diagnosis" if not identified else None,
+        confidence=identified[0]["confidence"] if identified else 0.3
+    )
+    
+    # Save structured output to file
+    output.save_to_file(settings.outputs_dir, logger.session_id)
+    
+    result = output.model_dump()
     
     callback.on_tool_call(
         tool_name="identify_pest_disease",

@@ -12,6 +12,7 @@ sys.path.insert(0, str(project_root))
 from google.adk.agents import Agent
 from config.settings import settings, AGENT_CONFIGS
 from tools.callbacks.json_logger import JSONTimeSeriesLogger, AgriAssistCallback
+from tools.models.agent_outputs import ValidationOutput
 
 
 # Initialize logger
@@ -33,12 +34,15 @@ def validate_weather_data(weather_data: Dict[str, Any]) -> Dict[str, Any]:
     confidence = 1.0
     
     if weather_data.get("status") == "error":
-        return {
-            "valid": False,
-            "confidence": 0.0,
-            "issues": ["Weather data unavailable"],
-            "recommendation": "Retry weather agent"
-        }
+        output = ValidationOutput(
+            valid=False,
+            confidence=0.0,
+            issues=["Weather data unavailable"],
+            recommendation="Retry weather agent",
+            validated_component="weather"
+        )
+        output.save_to_file(settings.outputs_dir, logger.session_id)
+        return output.model_dump()
     
     # Check temperature reasonableness (India context: -10°C to 55°C)
     temp = weather_data.get("temperature")
@@ -61,13 +65,18 @@ def validate_weather_data(weather_data: Dict[str, Any]) -> Dict[str, Any]:
     
     confidence = max(0.0, confidence)
     
-    result = {
-        "valid": confidence >= settings.confidence_threshold,
-        "confidence": confidence,
-        "issues": issues if issues else ["No issues found"],
-        "data_source": weather_data.get("source", "unknown")
-    }
+    output = ValidationOutput(
+        valid=confidence >= settings.confidence_threshold,
+        confidence=confidence,
+        issues=issues if issues else ["No issues found"],
+        data_source=weather_data.get("source", "unknown"),
+        validated_component="weather"
+    )
     
+    # Save structured output to file
+    output.save_to_file(settings.outputs_dir, logger.session_id)
+    
+    result = output.model_dump()
     callback.on_validation(result, confidence)
     
     return result
@@ -87,12 +96,15 @@ def validate_pest_disease_info(pest_info: Dict[str, Any]) -> Dict[str, Any]:
     confidence = pest_info.get("confidence", 0.0)
     
     if pest_info.get("status") == "no_match":
-        return {
-            "valid": False,
-            "confidence": 0.3,
-            "issues": ["No pest/disease match found"],
-            "recommendation": "Consult agricultural expert"
-        }
+        output = ValidationOutput(
+            valid=False,
+            confidence=0.3,
+            issues=["No pest/disease match found"],
+            recommendation="Consult agricultural expert",
+            validated_component="pest_disease"
+        )
+        output.save_to_file(settings.outputs_dir, logger.session_id)
+        return output.model_dump()
     
     identified = pest_info.get("identified_issues", [])
     if not identified:
@@ -105,13 +117,18 @@ def validate_pest_disease_info(pest_info: Dict[str, Any]) -> Dict[str, Any]:
             issues.append(f"Low confidence identification: {top_match['confidence']}")
             confidence = min(confidence, 0.6)
     
-    result = {
-        "valid": confidence >= settings.confidence_threshold,
-        "confidence": confidence,
-        "issues": issues if issues else ["Identification appears valid"],
-        "recommendation": "Verify with agricultural officer" if confidence < 0.8 else None
-    }
+    output = ValidationOutput(
+        valid=confidence >= settings.confidence_threshold,
+        confidence=confidence,
+        issues=issues if issues else ["Identification appears valid"],
+        recommendation="Verify with agricultural officer" if confidence < 0.8 else None,
+        validated_component="pest_disease"
+    )
     
+    # Save structured output to file
+    output.save_to_file(settings.outputs_dir, logger.session_id)
+    
+    result = output.model_dump()
     callback.on_validation(result, confidence)
     
     return result
@@ -131,12 +148,15 @@ def validate_fertilizer_rec(fertilizer_data: Dict[str, Any]) -> Dict[str, Any]:
     confidence = fertilizer_data.get("confidence", 0.0)
     
     if fertilizer_data.get("status") == "crop_not_found":
-        return {
-            "valid": False,
-            "confidence": 0.0,
-            "issues": ["Crop not found in database"],
-            "recommendation": "Use RAG agent for fertilizer information"
-        }
+        output = ValidationOutput(
+            valid=False,
+            confidence=0.0,
+            issues=["Crop not found in database"],
+            recommendation="Use RAG agent for fertilizer information",
+            validated_component="fertilizer"
+        )
+        output.save_to_file(settings.outputs_dir, logger.session_id)
+        return output.model_dump()
     
     # Check for required fields
     required = ["npk_ratio", "basal_application", "top_dressing"]
@@ -153,13 +173,18 @@ def validate_fertilizer_rec(fertilizer_data: Dict[str, Any]) -> Dict[str, Any]:
     
     confidence = max(0.0, confidence)
     
-    result = {
-        "valid": confidence >= settings.confidence_threshold,
-        "confidence": confidence,
-        "issues": issues if issues else ["Recommendations appear valid"],
-        "recommendation": "Verify with soil test" if confidence < 0.9 else None
-    }
+    output = ValidationOutput(
+        valid=confidence >= settings.confidence_threshold,
+        confidence=confidence,
+        issues=issues if issues else ["Recommendations appear valid"],
+        recommendation="Verify with soil test" if confidence < 0.9 else None,
+        validated_component="fertilizer"
+    )
     
+    # Save structured output to file
+    output.save_to_file(settings.outputs_dir, logger.session_id)
+    
+    result = output.model_dump()
     callback.on_validation(result, confidence)
     
     return result
